@@ -373,10 +373,12 @@ class _HomeState extends State<Home> {
     future: workerRows,
     builder: (context, snapshot) {
       if (snapshot.hasError) return loadError();
-      if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData)
+      if (snapshot.connectionState != ConnectionState.done ||
+          !snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
+      }
       final rows = snapshot.data!;
-      if (rows.isEmpty)
+      if (rows.isEmpty) {
         return Center(
           child: Text(
             t(
@@ -387,6 +389,7 @@ class _HomeState extends State<Home> {
             ),
           ),
         );
+      }
       return Column(
         children: [
           Expanded(
@@ -533,8 +536,10 @@ class _HomeState extends State<Home> {
     future: unitRows,
     builder: (context, snapshot) {
       if (snapshot.hasError) return loadError();
-      if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData)
+      if (snapshot.connectionState != ConnectionState.done ||
+          !snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
+      }
       final groups = snapshot.data!;
       return ListView(
         children: [
@@ -767,7 +772,7 @@ class _MonthlyDialogState extends State<MonthlyDialog> {
               child: FutureBuilder(
                 future: rows,
                 builder: (context, snapshot) {
-                  if (snapshot.hasError)
+                  if (snapshot.hasError) {
                     return Center(
                       child: Text(
                         t(
@@ -778,9 +783,11 @@ class _MonthlyDialogState extends State<MonthlyDialog> {
                         ),
                       ),
                     );
+                  }
                   if (snapshot.connectionState != ConnectionState.done ||
-                      !snapshot.hasData)
+                      !snapshot.hasData) {
                     return const Center(child: CircularProgressIndicator());
+                  }
                   final marks = {
                     for (final row in snapshot.data!)
                       row['day']: row['present'],
