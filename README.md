@@ -1,2 +1,45 @@
-# PUANTOR-PRO
-Professional Attendance and Payroll Management System for Android and Windows.
+# PUANTOR PRO
+
+**PLUS QO‘YISH BIZDAN, ISHLASH SIZDAN!**
+
+Android va Windows uchun Flutter dasturining birinchi versiyasi.
+
+## Ish tartibi
+
+1. **Tuzilma** bo‘limida firma, uning obyekti va obyektning brigadasini yarating.
+2. **Ishchilar** bo‘limida ishchi qo‘shing. Ismi, brigadasi, telefon raqami va lavozimini kartochkada tahrirlash mumkin.
+3. Sanani tanlab, ishchi uchun **+ Bor** yoki **− Yo‘q** tugmasini bosing. Belgini qayta bosish uni o‘chiradi.
+4. **Oylik tabel** tugmasi ishchining kunma-kun belgilarini ko‘rsatadi. Nuqta belgi kiritilmagan kunni bildiradi.
+5. Yuqori o‘ngdagi til menyusidan o‘zbek, turk, rus yoki ingliz tilini tanlang.
+
+Ma’lumotlar qurilmada SQLite bazasiga saqlanadi. Ishchilar ro‘yxati 50 tadan sahifalanadi va ism boshidan qidiriladi. Interfeys tili har ishga tushganda o‘zbekchaga qaytadi.
+
+## Android telefonga o‘rnatish
+
+GitHub’da **Actions → Flutter sinov va yig‘ish** bo‘limidan muvaffaqiyatli ishga tushirishni oching. **Artifacts → PUANTOR-PRO-Android** faylini yuklab oling, ZIP arxivini oching va ichidagi APK’ni ishga tushiring. Telefon so‘rasa, o‘rnatish uchun Chrome yoki fayl boshqaruvchisiga ruxsat bering. Sinov APK’si Android debug kaliti bilan imzolanadi. Alohida yig‘ishlarning kalitlari farq qilishi mumkin.
+
+Windows uchun **PUANTOR-PRO-Windows-x64** arxivini yuklab oling. Barcha fayllarni bitta papkaga chiqarib, **puantor_pro.exe** faylini oching.
+
+## Kodni tekshirish va yig‘ish
+
+Flutter 3.32.8 ishlatiladi.
+
+```sh
+flutter pub get --enforce-lockfile
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+Windows’da Visual Studio C++ qurilmalar to‘plami bilan `flutter build windows --release` buyrug‘ini bajaring.
+
+## Keyingi versiyalar
+
+- Mesai, avans va ish haqini hisoblash.
+- Excel va PDF eksporti, brigada yoki firma bo‘yicha yig‘ma tabel.
+- Administrator, direktor, puantor va buxgalter akkauntlari.
+- Supabase, onlayn ishlash, qurilmalararo sinxronizatsiya va ziddiyatlarni hal qilish.
+- Baza shifrlanishi, audit, zaxira nusxasi va tiklash.
+- Ishlab chiqarish kaliti bilan imzolash va Android hamda Windows qurilmalaridagi yuklama sinovi.
+
+Hozircha sinov ma’lumotlaridan foydalaning. Mahalliy bazaga ilova darajasidagi shifrlash yoki foydalanuvchi ruxsatlari kiritilmagan.

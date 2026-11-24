@@ -1,0 +1,84 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:puantor_pro/store.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  late Store store;
+  late int crew;
+  final day = DateTime(2025, 12, 31);
+
+  setUp(() async {
+    store = await Store.open(databaseFactoryFfi, inMemoryDatabasePath);
+    await store.addUnit(Unit.company, 'Firma', null);
+    final company = (await store.units(Unit.company)).single['id'] as int;
+    await store.addUnit(Unit.site, 'Obyekt', company);
+    final site = (await store.units(Unit.site)).single['id'] as int;
+    await store.addUnit(Unit.crew, 'Brigada', site);
+    crew = (await store.units(Unit.crew)).single['id'] as int;
+  });
+
+  tearDown(() => store.db.close());
+
+  test(
+    'Kartochka, yo‘qlamani yangilash, oyni ajratish va belgini o‘chirish',
+    () async {
+      await store.saveWorker(
+        crew: crew,
+        name: 'Ali',
+        phone: '123',
+        position: 'Usta',
+      );
+      final worker = (await store.workers('al', 0, day)).single;
+      final id = worker['id'] as int;
+      expect(worker['company'], 'Firma');
+      expect(worker['present'], isNull);
+      await store.saveWorker(
+        id: id,
+        crew: crew,
+        name: 'Alisher',
+        phone: '456',
+        position: 'Usta',
+      );
+      await store.mark(id, day, true);
+      expect((await store.workers('Alish', 0, day)).single['present'], 1);
+      await store.mark(id, day, false);
+      await store.mark(id, DateTime(2026, 1, 1), true);
+      expect((await store.monthly(id, day)).single['present'], 0);
+      await store.mark(id, day, null);
+      expect(await store.monthly(id, day), isEmpty);
+      expect((await store.monthly(id, DateTime(2026, 1))).single['present'], 1);
+    },
+  );
+
+  test(
+    '10 001 ishchi sahifalanadi va qidiruv maxsus belgilarni ajratadi',
+    () async {
+      final batch = store.db.batch();
+      for (var index = 0; index < 10001; index++) {
+        batch.insert('workers', {
+          'name': 'Ishchi ${index.toString().padLeft(5, '0')}',
+          'crew_id': crew,
+          'phone': '',
+          'position': '',
+        });
+      }
+      await batch.commit(noResult: true);
+      final first = await store.workers('', 0, day);
+      final second = await store.workers('', 1, day);
+      expect(first.length, Store.pageSize + 1);
+      expect(first.last['id'], second.first['id']);
+      expect(
+        (await store.workers('', 200, day)).single['name'],
+        'Ishchi 10000',
+      );
+      expect(
+        (await store.workers('Ishchi 10000', 0, day)).single['name'],
+        'Ishchi 10000',
+      );
+      expect(await store.workers('%', 0, day), isEmpty);
+      expect(await store.workers('_', 0, day), isEmpty);
+    },
+  );
+}
