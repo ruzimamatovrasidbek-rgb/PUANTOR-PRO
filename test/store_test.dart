@@ -146,4 +146,26 @@ void main() {
       isEmpty,
     );
   });
+  test('Boshqaruv faqat tanlangan kunning holatlarini hisoblaydi', () async {
+    await store.saveWorker(
+      crew: crew,
+      name: 'Sinov 1',
+      phone: '',
+      position: '',
+    );
+    await store.saveWorker(
+      crew: crew,
+      name: 'Sinov 2',
+      phone: '',
+      position: '',
+    );
+    await store.mark(1, day, AttendanceStatus.halfDay);
+    await store.mark(2, DateTime(2026, 1, 1), AttendanceStatus.present);
+    final summary = await store.dashboard(day);
+    expect(summary.workers, 2);
+    expect(summary.companies, 1);
+    expect(summary.sites, 1);
+    expect(summary.crews, 1);
+    expect(summary.marks, {AttendanceStatus.halfDay: 1});
+  });
 }

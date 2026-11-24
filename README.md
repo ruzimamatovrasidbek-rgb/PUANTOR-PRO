@@ -11,7 +11,8 @@ Android va Windows uchun Flutter dasturining birinchi versiyasi.
 3. Sanani tanlab, ishchi uchun **+ Bor** yoki **− Yo‘q** tugmasini bosing. Belgini qayta bosish uni o‘chiradi. **Boshqa holat** menyusida yarim kun, ruxsat, kasallik, dam olish, ta’til, bayram, kechikish va mesai belgilari bor. Mesai belgisi hozircha soat yoki ish haqini hisoblamaydi.
 4. **Oylik tabel** tugmasi ishchining kunma-kun belgilarini ko‘rsatadi. Nuqta belgi kiritilmagan kunni bildiradi.
 5. **Yig‘ma tabel** bo‘limida oyni tanlang. **Filtrlar** orqali firma, obyekt va brigadani belgilang. Kunlarni yon tomonga surganingizda ishchi ismlari chapda qoladi. Oxirgi ustunlarda har bir holat va belgilanmagan kunlar alohida sanaladi.
-6. Yuqori o‘ngdagi til menyusidan o‘zbek, turk, rus yoki ingliz tilini tanlang.
+6. **Boshqaruv** bo‘limida ishchilar va tuzilma sonlari hamda Ishchilar sahifasida tanlangan kunning yo‘qlama jamlanmasi ko‘rsatiladi.
+7. Yuqori o‘ngdagi til menyusidan o‘zbek, turk, rus yoki ingliz tilini tanlang.
 
 Ma’lumotlar qurilmada SQLite bazasiga saqlanadi. Ishchilar ro‘yxati 50 tadan sahifalanadi va ism boshidan qidiriladi. Interfeys tili har ishga tushganda o‘zbekchaga qaytadi.
 

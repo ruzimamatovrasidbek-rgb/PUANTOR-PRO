@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart' as sqlite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'attendance_status.dart';
+import 'dashboard.dart';
 import 'store.dart';
 import 'timesheet.dart';
 
@@ -364,9 +365,13 @@ class _HomeState extends State<Home> {
                   Expanded(child: workersList()),
                 ] else if (section == 1)
                   Expanded(child: organization())
-                else
+                else if (section == 2)
                   Expanded(
                     child: Timesheet(store: store, initialDate: date, tr: t),
+                  )
+                else
+                  Expanded(
+                    child: Dashboard(store: store, date: date, tr: t),
                   ),
               ],
             ),
@@ -393,6 +398,10 @@ class _HomeState extends State<Home> {
               'Общий табель',
               'Timesheet',
             ),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.dashboard_outlined),
+            label: t('Boshqaruv', 'Panel', 'Сводка', 'Dashboard'),
           ),
         ],
       ),

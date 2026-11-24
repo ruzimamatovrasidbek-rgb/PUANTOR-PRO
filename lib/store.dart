@@ -32,6 +32,9 @@ class Store {
   final Database db;
   static const pageSize = 50;
 
+  static const _attendanceDayIndex =
+      'CREATE INDEX attendance_day_status ON attendance(day, status)';
+
   static String _attendanceSchema(String table) =>
       """
     CREATE TABLE $table (
@@ -50,7 +53,7 @@ class Store {
       await factory.openDatabase(
         databasePath,
         options: OpenDatabaseOptions(
-          version: 2,
+          version: 3,
           onUpgrade: (db, oldVersion, _) async {
             if (oldVersion == 1) {
               await db.execute(_attendanceSchema('attendance_v2'));
@@ -64,6 +67,7 @@ class Store {
                 'ALTER TABLE attendance_v2 RENAME TO attendance',
               );
             }
+            await db.execute(_attendanceDayIndex);
           },
           onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
           onCreate: (db, _) async {
@@ -83,6 +87,7 @@ class Store {
             batch.execute('CREATE INDEX workers_name ON workers(name, id)');
             batch.execute('CREATE INDEX workers_crew ON workers(crew_id)');
             batch.execute(_attendanceSchema('attendance'));
+            batch.execute(_attendanceDayIndex);
             await batch.commit(noResult: true);
           },
         ),
@@ -103,6 +108,38 @@ class Store {
     whereArgs: parent == null ? null : [parent],
     orderBy: 'name, id',
   );
+
+  Future<
+    ({
+      int workers,
+      int companies,
+      int sites,
+      int crews,
+      Map<AttendanceStatus, int> marks,
+    })
+  >
+  dashboard(DateTime day) => db.transaction((txn) async {
+    final totals = (await txn.rawQuery("""
+      SELECT (SELECT count(*) FROM workers) AS workers,
+             (SELECT count(*) FROM companies) AS companies,
+             (SELECT count(*) FROM sites) AS sites,
+             (SELECT count(*) FROM crews) AS crews
+      """)).single;
+    final statuses = await txn.rawQuery(
+      'SELECT status, count(*) AS total FROM attendance WHERE day = ? GROUP BY status',
+      [dayKey(day)],
+    );
+    return (
+      workers: totals['workers'] as int,
+      companies: totals['companies'] as int,
+      sites: totals['sites'] as int,
+      crews: totals['crews'] as int,
+      marks: {
+        for (final row in statuses)
+          AttendanceStatus.read(row['status'])!: row['total'] as int,
+      },
+    );
+  });
 
   Future<List<RowData>> crewChoices() => db.rawQuery('''
     SELECT c.id, f.name || ' / ' || s.name || ' / ' || c.name AS name
