@@ -293,12 +293,27 @@ class _HomeState extends State<Home> {
                       color: navy,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Text(
-                      'PLUS QO‘YISH BIZDAN, ISHLASH SIZDAN!',
-                      style: TextStyle(
-                        color: gold,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Row(
+                      children: [
+                        ClipOval(
+                          child: Image.asset(
+                            'assets/puantor_logo.png',
+                            width: 72,
+                            height: 72,
+                            semanticLabel: 'PUANTOR PRO',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'PLUS QO‘YISH BIZDAN, ISHLASH SIZDAN!',
+                            style: TextStyle(
+                              color: gold,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 12),

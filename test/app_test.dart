@@ -22,6 +22,12 @@ void main() {
     await tester.pumpWidget(PuantorApp(store: store));
     await tester.pumpAndSettle();
 
+    expect(find.bySemanticsLabel('PUANTOR PRO'), findsWidgets);
+    expect(
+      tester.widget<Image>(find.byType(Image)).image,
+      const AssetImage('assets/puantor_logo.png'),
+    );
+
     await tester.tap(find.text('Ishchi qo‘shish'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), 'Ali Valiyev');
