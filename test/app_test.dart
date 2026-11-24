@@ -1,3 +1,4 @@
+import 'package:puantor_pro/attendance_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puantor_pro/main.dart';
@@ -91,7 +92,11 @@ void main() {
       position: '',
     );
     final now = DateTime.now();
-    await store.mark(1, DateTime(now.year, now.month), true);
+    await store.mark(
+      1,
+      DateTime(now.year, now.month),
+      AttendanceStatus.present,
+    );
 
     await tester.pumpWidget(PuantorApp(store: store));
     await tester.pumpAndSettle();

@@ -28,11 +28,18 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      - run: flutter build appbundle --release
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: PUANTOR-PRO-Android
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PUANTOR-PRO-Android-AAB
+          path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
   windows:

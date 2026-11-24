@@ -1,6 +1,8 @@
 import 'package:path/path.dart' as path;
 import 'package:sqflite_common/sqlite_api.dart';
 
+import 'attendance_status.dart';
+
 typedef RowData = Map<String, Object?>;
 
 String dayKey(DateTime day) =>
@@ -22,13 +24,23 @@ class TimesheetRow {
   TimesheetRow({required this.name});
 
   final String name;
-  final marks = <int, bool>{};
+  final marks = <int, AttendanceStatus>{};
 }
 
 class Store {
   Store._(this.db);
   final Database db;
   static const pageSize = 50;
+
+  static String _attendanceSchema(String table) =>
+      """
+    CREATE TABLE $table (
+      worker_id INTEGER NOT NULL REFERENCES workers(id),
+      day TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN (${AttendanceStatus.values.map((status) => "'${status.name}'").join(', ')})),
+      PRIMARY KEY(worker_id, day)
+    )
+    """;
 
   static Future<Store> open(DatabaseFactory factory, String directory) async {
     final databasePath = directory == inMemoryDatabasePath
@@ -38,7 +50,21 @@ class Store {
       await factory.openDatabase(
         databasePath,
         options: OpenDatabaseOptions(
-          version: 1,
+          version: 2,
+          onUpgrade: (db, oldVersion, _) async {
+            if (oldVersion == 1) {
+              await db.execute(_attendanceSchema('attendance_v2'));
+              await db.execute("""
+                INSERT INTO attendance_v2 (worker_id, day, status)
+                SELECT worker_id, day, CASE present WHEN 1 THEN 'present' ELSE 'absent' END
+                FROM attendance
+              """);
+              await db.execute('DROP TABLE attendance');
+              await db.execute(
+                'ALTER TABLE attendance_v2 RENAME TO attendance',
+              );
+            }
+          },
           onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
           onCreate: (db, _) async {
             final batch = db.batch();
@@ -56,9 +82,7 @@ class Store {
             );
             batch.execute('CREATE INDEX workers_name ON workers(name, id)');
             batch.execute('CREATE INDEX workers_crew ON workers(crew_id)');
-            batch.execute(
-              'CREATE TABLE attendance (worker_id INTEGER NOT NULL REFERENCES workers(id), day TEXT NOT NULL, present INTEGER NOT NULL CHECK(present IN (0, 1)), PRIMARY KEY(worker_id, day))',
-            );
+            batch.execute(_attendanceSchema('attendance'));
             await batch.commit(noResult: true);
           },
         ),
@@ -115,7 +139,7 @@ class Store {
         .replaceAll('_', r'\_');
     return db.rawQuery(
       '''
-      SELECT w.*, c.name AS crew, s.name AS site, f.name AS company, a.present
+      SELECT w.*, c.name AS crew, s.name AS site, f.name AS company, a.status
       FROM workers w JOIN crews c ON w.crew_id = c.id
       JOIN sites s ON c.site_id = s.id JOIN companies f ON s.company_id = f.id
       LEFT JOIN attendance a ON a.worker_id = w.id AND a.day = ?
@@ -146,7 +170,7 @@ class Store {
         ORDER BY w.name COLLATE NOCASE, w.id
         LIMIT ? OFFSET ?
       )
-      SELECT r.id, r.name, a.day, a.present
+      SELECT r.id, r.name, a.day, a.status
       FROM roster r LEFT JOIN attendance a
         ON a.worker_id = r.id AND a.day >= ? AND a.day < ?
       ORDER BY r.name COLLATE NOCASE, r.id, a.day
@@ -168,14 +192,16 @@ class Store {
         () => TimesheetRow(name: row['name'] as String),
       );
       if (row['day'] case final String day) {
-        worker.marks[int.parse(day.substring(8))] = row['present'] == 1;
+        worker.marks[int.parse(day.substring(8))] = AttendanceStatus.read(
+          row['status'],
+        )!;
       }
     }
     return roster.values.toList(growable: false);
   }
 
-  Future<void> mark(int worker, DateTime day, bool? present) async {
-    if (present == null) {
+  Future<void> mark(int worker, DateTime day, AttendanceStatus? status) async {
+    if (status == null) {
       await db.delete(
         'attendance',
         where: 'worker_id = ? AND day = ?',
@@ -185,7 +211,7 @@ class Store {
       await db.insert('attendance', {
         'worker_id': worker,
         'day': dayKey(day),
-        'present': present ? 1 : 0,
+        'status': status.name,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }

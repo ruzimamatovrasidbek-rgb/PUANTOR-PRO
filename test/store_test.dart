@@ -1,3 +1,4 @@
+import 'package:puantor_pro/attendance_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puantor_pro/store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -33,7 +34,7 @@ void main() {
       final worker = (await store.workers('al', 0, day)).single;
       final id = worker['id'] as int;
       expect(worker['company'], 'Firma');
-      expect(worker['present'], isNull);
+      expect(worker['status'], isNull);
       await store.saveWorker(
         id: id,
         crew: crew,
@@ -41,14 +42,20 @@ void main() {
         phone: '456',
         position: 'Usta',
       );
-      await store.mark(id, day, true);
-      expect((await store.workers('Alish', 0, day)).single['present'], 1);
-      await store.mark(id, day, false);
-      await store.mark(id, DateTime(2026, 1, 1), true);
-      expect((await store.monthly(id, day)).single['present'], 0);
+      await store.mark(id, day, AttendanceStatus.present);
+      expect(
+        (await store.workers('Alish', 0, day)).single['status'],
+        'present',
+      );
+      await store.mark(id, day, AttendanceStatus.absent);
+      await store.mark(id, DateTime(2026, 1, 1), AttendanceStatus.present);
+      expect((await store.monthly(id, day)).single['status'], 'absent');
       await store.mark(id, day, null);
       expect(await store.monthly(id, day), isEmpty);
-      expect((await store.monthly(id, DateTime(2026, 1))).single['present'], 1);
+      expect(
+        (await store.monthly(id, DateTime(2026, 1))).single['status'],
+        'present',
+      );
     },
   );
 
@@ -107,10 +114,10 @@ void main() {
 
     final february = DateTime(2024, 2);
     final ali = (await store.workers('Ali', 0, february)).single['id'] as int;
-    await store.mark(ali, DateTime(2024, 1, 31), true);
-    await store.mark(ali, february, false);
-    await store.mark(ali, DateTime(2024, 2, 29), true);
-    await store.mark(ali, DateTime(2024, 3, 1), false);
+    await store.mark(ali, DateTime(2024, 1, 31), AttendanceStatus.present);
+    await store.mark(ali, february, AttendanceStatus.absent);
+    await store.mark(ali, DateTime(2024, 2, 29), AttendanceStatus.present);
+    await store.mark(ali, DateTime(2024, 3, 1), AttendanceStatus.absent);
 
     final all = await store.timesheet(february, 0, (
       company: null,
@@ -118,7 +125,10 @@ void main() {
       crew: null,
     ));
     expect(all.map((row) => row.name), ['Ali', 'Vali']);
-    expect(all.first.marks, {1: false, 29: true});
+    expect(all.first.marks, {
+      1: AttendanceStatus.absent,
+      29: AttendanceStatus.present,
+    });
     expect(all.last.marks, isEmpty);
     for (final filter in <TimesheetFilter>[
       (company: company, site: null, crew: null),

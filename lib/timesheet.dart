@@ -2,6 +2,7 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 
+import 'attendance_status.dart';
 import 'store.dart';
 
 typedef TimesheetTranslation =
@@ -196,26 +197,23 @@ class _TimesheetState extends State<Timesheet> {
       Row(
         children: [
           for (var day = 1; day <= dayCount; day++) cell('$day', heading: true),
-          cell('Σ +', heading: true),
-          cell('Σ −', heading: true),
+          for (final status in AttendanceStatus.values)
+            cell('Σ ${status.symbol}', heading: true),
           cell('Σ ·', heading: true),
         ],
       ),
     ];
     for (final worker in workers) {
-      final present = worker.marks.values.where((value) => value).length;
       names.add(cell(worker.name, width: 128));
       days.add(
         Row(
           children: [
             for (var day = 1; day <= dayCount; day++)
-              cell(switch (worker.marks[day]) {
-                true => '+',
-                false => '−',
-                null => '·',
-              }),
-            cell('$present'),
-            cell('${worker.marks.length - present}'),
+              cell(worker.marks[day]?.symbol ?? '·'),
+            for (final status in AttendanceStatus.values)
+              cell(
+                '${worker.marks.values.where((value) => value == status).length}',
+              ),
             cell('${dayCount - worker.marks.length}'),
           ],
         ),

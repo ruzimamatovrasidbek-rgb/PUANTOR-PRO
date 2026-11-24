@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart' as sqlite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'attendance_status.dart';
 import 'store.dart';
 import 'timesheet.dart';
 
@@ -427,7 +428,7 @@ class _HomeState extends State<Home> {
               itemCount: rows.length.clamp(0, Store.pageSize),
               itemBuilder: (context, index) {
                 final row = rows[index];
-                final recorded = row['present'];
+                final recorded = AttendanceStatus.read(row['status']);
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -457,12 +458,12 @@ class _HomeState extends State<Home> {
                                 ),
                               ),
                               selectedColor: const Color(0xffb9e5cc),
-                              selected: recorded == 1,
+                              selected: recorded == AttendanceStatus.present,
                               onSelected: (value) => change(
                                 () => store.mark(
                                   row['id'] as int,
                                   date,
-                                  value ? true : null,
+                                  value ? AttendanceStatus.present : null,
                                 ),
                               ),
                             ),
@@ -475,12 +476,57 @@ class _HomeState extends State<Home> {
                                   '− Absent',
                                 ),
                               ),
-                              selected: recorded == 0,
+                              selected: recorded == AttendanceStatus.absent,
                               onSelected: (value) => change(
                                 () => store.mark(
                                   row['id'] as int,
                                   date,
-                                  value ? false : null,
+                                  value ? AttendanceStatus.absent : null,
+                                ),
+                              ),
+                            ),
+                            PopupMenuButton<AttendanceStatus>(
+                              tooltip: t(
+                                'Yo‘qlama holati',
+                                'Puantaj durumu',
+                                'Статус посещения',
+                                'Attendance status',
+                              ),
+                              initialValue: recorded,
+                              onSelected: (status) => change(
+                                () => store.mark(
+                                  row['id'] as int,
+                                  date,
+                                  status == recorded ? null : status,
+                                ),
+                              ),
+                              itemBuilder: (_) => [
+                                for (final status
+                                    in AttendanceStatus.values.skip(2))
+                                  PopupMenuItem(
+                                    value: status,
+                                    child: Text(
+                                      '${status.symbol}  ${t(status.uz, status.tr, status.ru, status.en)}',
+                                    ),
+                                  ),
+                              ],
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  recorded != null &&
+                                          AttendanceStatus.values
+                                              .skip(2)
+                                              .contains(recorded)
+                                      ? '${recorded.symbol}  ${t(recorded.uz, recorded.tr, recorded.ru, recorded.en)}'
+                                      : t(
+                                          'Boshqa holat',
+                                          'Diğer durum',
+                                          'Другой статус',
+                                          'Other status',
+                                        ),
                                 ),
                               ),
                             ),
@@ -819,17 +865,18 @@ class _MonthlyDialogState extends State<MonthlyDialog> {
                   }
                   final marks = {
                     for (final row in snapshot.data!)
-                      row['day']: row['present'],
+                      row['day']: AttendanceStatus.read(row['status'])!,
                   };
-                  final present = marks.values
-                      .where((value) => value == 1)
-                      .length;
-                  final absent = marks.length - present;
                   final days = DateTime(month.year, month.month + 1, 0).day;
                   return Column(
                     children: [
                       Text(
-                        '+ $present     − $absent     · ${days - marks.length}',
+                        [
+                          for (final status in AttendanceStatus.values)
+                            if (status.index < 2 || marks.containsValue(status))
+                              '${status.symbol} ${marks.values.where((value) => value == status).length}',
+                          '· ${days - marks.length}',
+                        ].join('   '),
                       ),
                       Expanded(
                         child: ListView.builder(
@@ -842,11 +889,7 @@ class _MonthlyDialogState extends State<MonthlyDialog> {
                             return ListTile(
                               dense: true,
                               title: Text(key),
-                              trailing: Text(switch (status) {
-                                1 => '+',
-                                0 => '−',
-                                _ => '·',
-                              }),
+                              trailing: Text(status?.symbol ?? '·'),
                             );
                           },
                         ),
