@@ -5,6 +5,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val productionSigning = providers.environmentVariable("PUANTOR_RELEASE_SIGNING").orNull == "true"
+fun signingValue(name: String): String =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+        ?: error("Missing Android signing environment variable: $name")
+
 android {
     namespace = "uz.puantor.puantor_pro"
     compileSdk = flutter.compileSdkVersion
@@ -21,7 +26,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "uz.puantor.puantor_pro"
+        applicationId = if (productionSigning) "com.puantorpro.app" else "uz.puantor.puantor_pro"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,11 +35,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (productionSigning) {
+            create("production") {
+                storeFile = file(signingValue("PUANTOR_KEYSTORE_PATH"))
+                storePassword = signingValue("PUANTOR_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("PUANTOR_KEY_ALIAS")
+                keyPassword = signingValue("PUANTOR_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (productionSigning) "production" else "debug")
         }
     }
 }
