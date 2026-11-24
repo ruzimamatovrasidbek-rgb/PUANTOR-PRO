@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart' as sqlite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'store.dart';
+import 'timesheet.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -360,8 +361,12 @@ class _HomeState extends State<Home> {
                   ),
                   const SizedBox(height: 8),
                   Expanded(child: workersList()),
-                ] else
-                  Expanded(child: organization()),
+                ] else if (section == 1)
+                  Expanded(child: organization())
+                else
+                  Expanded(
+                    child: Timesheet(store: store, initialDate: date, tr: t),
+                  ),
               ],
             ),
           ),
@@ -378,6 +383,15 @@ class _HomeState extends State<Home> {
           NavigationDestination(
             icon: const Icon(Icons.account_tree),
             label: structureLabel,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.table_chart_outlined),
+            label: t(
+              'Yig‘ma tabel',
+              'Toplu puantaj',
+              'Общий табель',
+              'Timesheet',
+            ),
           ),
         ],
       ),

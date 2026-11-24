@@ -16,6 +16,15 @@ enum Unit {
   final String? parentColumn;
 }
 
+typedef TimesheetFilter = ({int? company, int? site, int? crew});
+
+class TimesheetRow {
+  TimesheetRow({required this.name});
+
+  final String name;
+  final marks = <int, bool>{};
+}
+
 class Store {
   Store._(this.db);
   final Database db;
@@ -115,6 +124,54 @@ class Store {
     ''',
       [dayKey(date), '$prefix%', pageSize + 1, page * pageSize],
     );
+  }
+
+  Future<List<TimesheetRow>> timesheet(
+    DateTime month,
+    int page,
+    TimesheetFilter filter,
+  ) async {
+    final filters = [
+      if (filter.company != null) 's.company_id = ?',
+      if (filter.site != null) 'c.site_id = ?',
+      if (filter.crew != null) 'w.crew_id = ?',
+    ];
+    final rows = await db.rawQuery(
+      '''
+      WITH roster AS (
+        SELECT w.id, w.name
+        FROM workers w JOIN crews c ON c.id = w.crew_id
+        JOIN sites s ON s.id = c.site_id
+        ${filters.isEmpty ? '' : 'WHERE ${filters.join(' AND ')}'}
+        ORDER BY w.name COLLATE NOCASE, w.id
+        LIMIT ? OFFSET ?
+      )
+      SELECT r.id, r.name, a.day, a.present
+      FROM roster r LEFT JOIN attendance a
+        ON a.worker_id = r.id AND a.day >= ? AND a.day < ?
+      ORDER BY r.name COLLATE NOCASE, r.id, a.day
+      ''',
+      [
+        if (filter.company case final company?) company,
+        if (filter.site case final site?) site,
+        if (filter.crew case final crew?) crew,
+        pageSize + 1,
+        page * pageSize,
+        dayKey(DateTime(month.year, month.month)),
+        dayKey(DateTime(month.year, month.month + 1)),
+      ],
+    );
+    final roster = <int, TimesheetRow>{};
+    for (final row in rows) {
+      final worker = roster.putIfAbsent(
+        row['id'] as int,
+        () => TimesheetRow(name: row['name'] as String),
+      );
+      if (row['day'] case final String day) {
+        worker.marks[int.parse(day.substring(8))] = row['present'] == 1;
+      }
+    }
+    return roster.values.toList(growable: false);
   }
 
   Future<void> mark(int worker, DateTime day, bool? present) async {

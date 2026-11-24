@@ -79,6 +79,61 @@ void main() {
       );
       expect(await store.workers('%', 0, day), isEmpty);
       expect(await store.workers('_', 0, day), isEmpty);
+      final report = await store.timesheet(day, 200, (
+        company: null,
+        site: null,
+        crew: null,
+      ));
+      expect(report.single.name, 'Ishchi 10000');
     },
   );
+
+  test('Yig‘ma tabel oy, firma, obyekt, brigada va sahifa bo‘yicha', () async {
+    await store.addUnit(Unit.company, 'Boshqa firma', null);
+    final company = (await store.units(Unit.company)).first['id'] as int;
+    await store.addUnit(Unit.site, 'Boshqa obyekt', company);
+    final site =
+        (await store.units(Unit.site, parent: company)).single['id'] as int;
+    await store.addUnit(Unit.crew, 'Boshqa brigada', site);
+    final otherCrew =
+        (await store.units(Unit.crew, parent: site)).single['id'] as int;
+    await store.saveWorker(crew: crew, name: 'Ali', phone: '', position: '');
+    await store.saveWorker(
+      crew: otherCrew,
+      name: 'Vali',
+      phone: '',
+      position: '',
+    );
+
+    final february = DateTime(2024, 2);
+    final ali = (await store.workers('Ali', 0, february)).single['id'] as int;
+    await store.mark(ali, DateTime(2024, 1, 31), true);
+    await store.mark(ali, february, false);
+    await store.mark(ali, DateTime(2024, 2, 29), true);
+    await store.mark(ali, DateTime(2024, 3, 1), false);
+
+    final all = await store.timesheet(february, 0, (
+      company: null,
+      site: null,
+      crew: null,
+    ));
+    expect(all.map((row) => row.name), ['Ali', 'Vali']);
+    expect(all.first.marks, {1: false, 29: true});
+    expect(all.last.marks, isEmpty);
+    for (final filter in <TimesheetFilter>[
+      (company: company, site: null, crew: null),
+      (company: company, site: site, crew: null),
+      (company: company, site: site, crew: otherCrew),
+    ]) {
+      expect((await store.timesheet(february, 0, filter)).single.name, 'Vali');
+    }
+    expect(
+      await store.timesheet(february, 1, (
+        company: null,
+        site: null,
+        crew: null,
+      )),
+      isEmpty,
+    );
+  });
 }

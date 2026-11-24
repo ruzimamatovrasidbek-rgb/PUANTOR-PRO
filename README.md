@@ -10,7 +10,8 @@ Android va Windows uchun Flutter dasturining birinchi versiyasi.
 2. **Ishchilar** bo‘limida ishchi qo‘shing. Ismi, brigadasi, telefon raqami va lavozimini kartochkada tahrirlash mumkin.
 3. Sanani tanlab, ishchi uchun **+ Bor** yoki **− Yo‘q** tugmasini bosing. Belgini qayta bosish uni o‘chiradi.
 4. **Oylik tabel** tugmasi ishchining kunma-kun belgilarini ko‘rsatadi. Nuqta belgi kiritilmagan kunni bildiradi.
-5. Yuqori o‘ngdagi til menyusidan o‘zbek, turk, rus yoki ingliz tilini tanlang.
+5. **Yig‘ma tabel** bo‘limida oyni tanlang. **Filtrlar** orqali firma, obyekt va brigadani belgilang. Kunlarni yon tomonga surganingizda ishchi ismlari chapda qoladi. Oxirgi uch ustunda bor, yo‘q va belgilanmagan kunlar soni ko‘rsatiladi.
+6. Yuqori o‘ngdagi til menyusidan o‘zbek, turk, rus yoki ingliz tilini tanlang.
 
 Ma’lumotlar qurilmada SQLite bazasiga saqlanadi. Ishchilar ro‘yxati 50 tadan sahifalanadi va ism boshidan qidiriladi. Interfeys tili har ishga tushganda o‘zbekchaga qaytadi.
 
@@ -36,7 +37,7 @@ Windows’da Visual Studio C++ qurilmalar to‘plami bilan `flutter build window
 ## Keyingi versiyalar
 
 - Mesai, avans va ish haqini hisoblash.
-- Excel va PDF eksporti, brigada yoki firma bo‘yicha yig‘ma tabel.
+- Excel va PDF eksporti.
 - Administrator, direktor, puantor va buxgalter akkauntlari.
 - Supabase, onlayn ishlash, qurilmalararo sinxronizatsiya va ziddiyatlarni hal qilish.
 - Baza shifrlanishi, audit, zaxira nusxasi va tiklash.
