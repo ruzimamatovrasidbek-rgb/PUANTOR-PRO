@@ -27,7 +27,7 @@ class _CloudAccountState extends State<CloudAccount> {
   void loadCompanies() {
     companies = widget.client
         .from('company_members')
-        .select('role, companies(name)')
+        .select('company_id, role, companies(name)')
         .order('company_id');
   }
 
@@ -130,6 +130,17 @@ class _CloudAccountState extends State<CloudAccount> {
                       for (final row in rows)
                         ListTile(
                           title: Text(row['companies']['name'] as String),
+                          onTap: row['role'] == 'worker'
+                              ? null
+                              : () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => _CompanyRoster(
+                                      client: widget.client,
+                                      companyId: row['company_id'] as String,
+                                      name: row['companies']['name'] as String,
+                                    ),
+                                  ),
+                                ),
                           subtitle: Text(switch (row['role']) {
                             'owner' => 'Firma egasi',
                             'admin' => 'Administrator',
@@ -153,6 +164,93 @@ class _CloudAccountState extends State<CloudAccount> {
           ],
         ),
       ),
+    ),
+  );
+}
+
+class _CompanyRoster extends StatefulWidget {
+  const _CompanyRoster({
+    required this.client,
+    required this.companyId,
+    required this.name,
+  });
+
+  final SupabaseClient client;
+  final String companyId;
+  final String name;
+
+  @override
+  State<_CompanyRoster> createState() => _CompanyRosterState();
+}
+
+class _CompanyRosterState extends State<_CompanyRoster> {
+  static const pageSize = 50;
+  int page = 0;
+  late Future<List<Map<String, dynamic>>> employees = loadPage();
+
+  Future<List<Map<String, dynamic>>> loadPage() => widget.client
+      .from('employees')
+      .select('id, name')
+      .eq('company_id', widget.companyId)
+      .order('name', ascending: true)
+      .order('id', ascending: true)
+      .range(page * pageSize, (page + 1) * pageSize);
+
+  void changePage(int next) => setState(() {
+    page = next;
+    employees = loadPage();
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.name)),
+    body: FutureBuilder(
+      future: employees,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: OutlinedButton(
+              onPressed: () => changePage(page),
+              child: const Text('Ishchilarni qayta yuklash'),
+            ),
+          );
+        }
+        final rows = snapshot.data!;
+        return Column(
+          children: [
+            Expanded(
+              child: rows.isEmpty
+                  ? const Center(child: Text('Serverda ishchilar topilmadi.'))
+                  : ListView.builder(
+                      itemCount: rows.length.clamp(0, pageSize),
+                      itemBuilder: (context, index) =>
+                          ListTile(title: Text(rows[index]['name'] as String)),
+                    ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Oldingi sahifa',
+                  onPressed: page > 0 ? () => changePage(page - 1) : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Text('${page + 1}'),
+                IconButton(
+                  tooltip: 'Keyingi sahifa',
+                  onPressed: rows.length > pageSize
+                      ? () => changePage(page + 1)
+                      : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     ),
   );
 }

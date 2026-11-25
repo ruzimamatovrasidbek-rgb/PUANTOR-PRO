@@ -42,5 +42,5 @@ Ikki tasdiqlangan sinov akkaunti bilan ilova yoki Data API orqali ham firmalarar
 Fotosurat kaliti shabloni `firma-uuid/ishchi-uuid/fayl.jpg`, chat fayli kaliti shabloni
 `firma-uuid/suhbat-uuid/fayl.pdf`. Ikkala ombor ham yopiq.
 Joriy ilova SQLite’ni mahalliy ishlatishda davom etadi. Serverga faqat akkaunt
-va firma a’zoligi bo‘yicha murojaat qiladi. SQLite ma’lumotlarini ko‘chirish
+va firma a’zoligi bo‘yicha murojaat qiladi. Vakolatli firma a’zosi serverdagi ishchilar ro‘yxatini ham ko‘ra oladi. SQLite ma’lumotlarini ko‘chirish
 va sinxronizatsiya, ishchi fotosuratlarini yuklash ekrani va chat hali ulanmagan.
