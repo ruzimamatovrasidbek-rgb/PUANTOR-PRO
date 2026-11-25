@@ -158,26 +158,26 @@ values ('puantor-employee-photos','puantor-employee-photos',false,5242880,array[
 create policy puantor_photo_read on storage.objects for select to authenticated using (
  bucket_id = 'puantor-employee-photos'
  and exists (select 1 from public.employees e
- where e.company_id::text = (storage.foldername(name))[1]
-   and e.id::text = (storage.foldername(name))[2])
+ where e.company_id::text = (storage.foldername(storage.objects.name))[1]
+   and e.id::text = (storage.foldername(storage.objects.name))[2])
 );
 create policy puantor_photo_insert on storage.objects for insert to authenticated with check (
  bucket_id = 'puantor-employee-photos'
  and exists (select 1 from public.employees e
- where e.company_id::text = (storage.foldername(name))[1]
-   and e.id::text = (storage.foldername(name))[2]
+ where e.company_id::text = (storage.foldername(storage.objects.name))[1]
+   and e.id::text = (storage.foldername(storage.objects.name))[2]
    and puantor_private.has_role(e.company_id,array['owner','admin']))
 );
 create policy puantor_chat_file_read on storage.objects for select to authenticated using (
  bucket_id = 'puantor-chat-files'
  and exists (select 1 from public.conversations c
- where c.company_id::text = (storage.foldername(name))[1]
-   and c.id::text = (storage.foldername(name))[2])
+ where c.company_id::text = (storage.foldername(storage.objects.name))[1]
+   and c.id::text = (storage.foldername(storage.objects.name))[2])
 );
 create policy puantor_chat_file_insert on storage.objects for insert to authenticated with check (
  bucket_id = 'puantor-chat-files'
  and exists (select 1 from public.conversations c
- where c.company_id::text = (storage.foldername(name))[1]
-   and c.id::text = (storage.foldername(name))[2])
+ where c.company_id::text = (storage.foldername(storage.objects.name))[1]
+   and c.id::text = (storage.foldername(storage.objects.name))[2])
 );
 commit;
