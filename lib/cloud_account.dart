@@ -65,16 +65,18 @@ class _CloudAccountState extends State<CloudAccount> {
           loadCompanies();
         } else {
           companies = null;
-          if (register)
+          if (register) {
             message = 'Tasdiqlash xatini tekshiring, so‘ng tizimga kiring.';
+          }
         }
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => message =
               'Amal bajarilmadi. Aloqa va akkaunt ma’lumotlarini tekshiring.',
         );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -123,8 +125,9 @@ class _CloudAccountState extends State<CloudAccount> {
                   }
                   if (!data.hasData) return const LinearProgressIndicator();
                   final rows = data.data!;
-                  if (rows.isEmpty)
+                  if (rows.isEmpty) {
                     return const Text('Sizga firma hali biriktirilmagan.');
+                  }
                   return Column(
                     children: [
                       for (final row in rows)
