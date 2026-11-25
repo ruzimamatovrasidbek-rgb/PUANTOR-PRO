@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
 jobs:
   android:
     name: Android APK va testlar
@@ -28,8 +32,8 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build appbundle --release
-      - run: flutter build apk --release
+      - run: flutter build appbundle --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+      - run: flutter build apk --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
       - uses: actions/upload-artifact@v4
         with:
           name: PUANTOR-PRO-Android
@@ -52,7 +56,7 @@ jobs:
           flutter-version: '3.32.8'
           channel: stable
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define="SUPABASE_URL=$env:SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$env:SUPABASE_PUBLISHABLE_KEY"
       - uses: actions/upload-artifact@v4
         with:
           name: PUANTOR-PRO-Windows-x64

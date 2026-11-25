@@ -5,8 +5,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart' as sqlite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:supabase/supabase.dart';
 
 import 'attendance_status.dart';
+import 'cloud_account.dart';
 import 'dashboard.dart';
 import 'store.dart';
 import 'timesheet.dart';
@@ -21,7 +23,16 @@ Future<void> main() async {
       Platform.isWindows ? databaseFactoryFfi : sqlite.databaseFactory,
       directory.path,
     );
-    runApp(PuantorApp(store: store));
+    const url = String.fromEnvironment('SUPABASE_URL');
+    const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+    final endpoint = Uri.tryParse(url);
+    final cloud =
+        endpoint?.scheme == 'https' &&
+            endpoint!.host.endsWith('.supabase.co') &&
+            key.startsWith('sb_publishable_')
+        ? SupabaseClient(url, key)
+        : null;
+    runApp(PuantorApp(store: store, cloud: cloud));
   } catch (_) {
     runApp(
       const MaterialApp(
@@ -42,7 +53,8 @@ const gold = Color(0xfff4c45c);
 const green = Color(0xff18704a);
 
 class PuantorApp extends StatefulWidget {
-  const PuantorApp({super.key, required this.store});
+  const PuantorApp({super.key, required this.store, this.cloud});
+  final SupabaseClient? cloud;
   final Store store;
 
   @override
@@ -82,6 +94,7 @@ class _PuantorAppState extends State<PuantorApp> {
       ),
     ),
     home: Home(
+      cloud: widget.cloud,
       store: widget.store,
       tr: tr,
       language: language,
@@ -95,11 +108,13 @@ typedef Translate = String Function(String uz, String tr, String ru, String en);
 class Home extends StatefulWidget {
   const Home({
     super.key,
+    this.cloud,
     required this.store,
     required this.tr,
     required this.language,
     required this.onLanguage,
   });
+  final SupabaseClient? cloud;
   final Store store;
   final Translate tr;
   final String language;
@@ -267,6 +282,21 @@ class _HomeState extends State<Home> {
       appBar: AppBar(
         title: const Text('PUANTOR PRO'),
         actions: [
+          if (widget.cloud case final client?)
+            IconButton(
+              tooltip: t(
+                'Server akkaunti',
+                'Sunucu hesabı',
+                'Аккаунт сервера',
+                'Server account',
+              ),
+              icon: const Icon(Icons.cloud_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => CloudAccount(client: client),
+                ),
+              ),
+            ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.language),
             tooltip: t('Til', 'Dil', 'Язык', 'Language'),
