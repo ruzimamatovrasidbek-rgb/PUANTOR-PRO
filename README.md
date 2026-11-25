@@ -20,6 +20,8 @@ Yig‘ma tabel yonidagi yuklab olish belgisidan **Excel**, **CSV** yoki **PDF**n
 
 Ishchi qatoridagi **QR** belgisi mahalliy identifikatorni ko‘rsatadi. Android’da yuqoridagi skaner orqali kodni o‘qib ishchi kartochkasini oching. Kodni yangilash eskisini bekor qiladi. QR faqat uni yaratgan qurilma bazasida ishlaydi.
 
+**Oylik tabel → Ish haqi** orqali ishchi va oy uchun kunlik stavka, tanlangan valyuta, mesai va ustamalar summasi, avans hamda ushlanmalarni kiriting. Hisobda + to‘liq kun, Y yarim kun. Valyutani almashtirganda summalar qayta kiritiladi. Loyiha SQLite’da saqlanadi.
+
 ## Android telefonga o‘rnatish
 
 GitHub’da **Actions → Flutter sinov va yig‘ish** bo‘limidan muvaffaqiyatli ishga tushirishni oching. **Artifacts → PUANTOR-PRO-Android** faylini yuklab oling, ZIP arxivini oching va ichidagi APK’ni ishga tushiring. Telefon so‘rasa, o‘rnatish uchun Chrome yoki fayl boshqaruvchisiga ruxsat bering. Sinov APK’si Android debug kaliti bilan imzolanadi. Alohida yig‘ishlarning kalitlari farq qilishi mumkin.
@@ -41,7 +43,7 @@ Windows’da Visual Studio C++ qurilmalar to‘plami bilan `flutter build window
 
 ## Keyingi versiyalar
 
-- Mesai, avans va ish haqini hisoblash.
+- Mesai soatlari, batafsil avans va to‘lovlar, soatlik hamda oylik stavkalar.
 - Oylik tabeldan boshqa hisobotlar.
 - Administrator, direktor, puantor va buxgalter akkauntlari.
 - Supabase, onlayn ishlash, qurilmalararo sinxronizatsiya va ziddiyatlarni hal qilish.

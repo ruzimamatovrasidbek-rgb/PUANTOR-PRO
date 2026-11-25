@@ -1,6 +1,7 @@
 import 'package:puantor_pro/attendance_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puantor_pro/store.dart';
+import 'package:puantor_pro/payroll.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -194,4 +195,22 @@ void main() {
       expect((await store.findWorkerQr(second))?['id'], 1);
     },
   );
+  test('Ish haqi loyihasi ishchi va oy bo‘yicha alohida saqlanadi', () async {
+    await store.saveWorker(crew: crew, name: 'Xodim', phone: '', position: '');
+    const draft = PayrollDraft(
+      currency: 'TRY',
+      rate: 1200,
+      additions: 30,
+      advances: 50,
+      deductions: 40,
+    );
+    await store.savePayrollDraft(1, day, draft);
+    final loaded = await store.payrollDraft(1, DateTime(day.year, day.month));
+    expect(loaded?.currency, 'TRY');
+    expect(loaded?.rate, 1200);
+    expect(loaded?.additions, 30);
+    expect(loaded?.advances, 50);
+    expect(loaded?.deductions, 40);
+    expect(await store.payrollDraft(1, DateTime(2026, 1)), isNull);
+  });
 }

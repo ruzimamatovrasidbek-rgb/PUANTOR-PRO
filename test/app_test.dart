@@ -52,6 +52,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('+ 1'), findsOneWidget);
 
+    await tester.tap(find.text('Ish haqi'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Kunlik stavka'),
+      '100,50',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('100.50 UZS'), findsNWidgets(2));
+    await tester.tap(find.text('Saqlash'));
+    await tester.pumpAndSettle();
+    expect(await store.payrollDraft(1, DateTime.now()), isNotNull);
+
     await tester.tap(find.text('Yopish'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Til'));

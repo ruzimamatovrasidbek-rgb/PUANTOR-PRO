@@ -10,6 +10,7 @@ import 'package:supabase/supabase.dart';
 import 'attendance_status.dart';
 import 'cloud_account.dart';
 import 'dashboard.dart';
+import 'payroll_dialog.dart';
 import 'store.dart';
 import 'timesheet.dart';
 import 'worker_qr.dart';
@@ -1000,6 +1001,18 @@ class _MonthlyDialogState extends State<MonthlyDialog> {
         ),
       ),
       actions: [
+        TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => PayrollDialog(
+              store: widget.store,
+              worker: widget.worker,
+              month: month,
+              tr: t,
+            ),
+          ),
+          child: Text(t('Ish haqi', 'Ücret', 'Зарплата', 'Payroll')),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(t('Yopish', 'Kapat', 'Закрыть', 'Close')),

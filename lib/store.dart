@@ -4,6 +4,7 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite_common/sqlite_api.dart';
 
 import 'attendance_status.dart';
+import 'payroll.dart';
 
 typedef RowData = Map<String, Object?>;
 
@@ -36,6 +37,19 @@ class Store {
   final Database db;
   static const pageSize = 50;
 
+  static const _payrollSchema = """
+    CREATE TABLE payroll_drafts (
+      worker_id INTEGER NOT NULL REFERENCES workers(id),
+      month TEXT NOT NULL,
+      currency TEXT NOT NULL CHECK(currency IN ('UZS','TRY','USD','EUR','RUB')),
+      rate INTEGER NOT NULL CHECK(rate > 0),
+      additions INTEGER NOT NULL CHECK(additions >= 0),
+      advances INTEGER NOT NULL CHECK(advances >= 0),
+      deductions INTEGER NOT NULL CHECK(deductions >= 0),
+      PRIMARY KEY(worker_id, month)
+    )
+    """;
+
   static const _qrSchema = """
     CREATE TABLE worker_qr (
       worker_id INTEGER PRIMARY KEY REFERENCES workers(id),
@@ -64,7 +78,7 @@ class Store {
       await factory.openDatabase(
         databasePath,
         options: OpenDatabaseOptions(
-          version: 4,
+          version: 5,
           onUpgrade: (db, oldVersion, _) async {
             if (oldVersion == 1) {
               await db.execute(_attendanceSchema('attendance_v2'));
@@ -79,7 +93,8 @@ class Store {
               );
             }
             if (oldVersion < 3) await db.execute(_attendanceDayIndex);
-            await db.execute(_qrSchema);
+            if (oldVersion < 4) await db.execute(_qrSchema);
+            await db.execute(_payrollSchema);
           },
           onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
           onCreate: (db, _) async {
@@ -101,6 +116,7 @@ class Store {
             batch.execute(_attendanceSchema('attendance'));
             batch.execute(_attendanceDayIndex);
             batch.execute(_qrSchema);
+            batch.execute(_payrollSchema);
             await batch.commit(noResult: true);
           },
         ),
@@ -179,6 +195,39 @@ class Store {
     } else {
       await db.update('workers', values, where: 'id = ?', whereArgs: [id]);
     }
+  }
+
+  Future<PayrollDraft?> payrollDraft(int worker, DateTime month) async {
+    final rows = await db.query(
+      'payroll_drafts',
+      where: 'worker_id = ? AND month = ?',
+      whereArgs: [worker, dayKey(DateTime(month.year, month.month))],
+    );
+    final row = rows.singleOrNull;
+    if (row == null) return null;
+    return PayrollDraft(
+      currency: row['currency'] as String,
+      rate: row['rate'] as int,
+      additions: row['additions'] as int,
+      advances: row['advances'] as int,
+      deductions: row['deductions'] as int,
+    );
+  }
+
+  Future<void> savePayrollDraft(
+    int worker,
+    DateTime month,
+    PayrollDraft draft,
+  ) async {
+    await db.insert('payroll_drafts', {
+      'worker_id': worker,
+      'month': dayKey(DateTime(month.year, month.month)),
+      'currency': draft.currency,
+      'rate': draft.rate,
+      'additions': draft.additions,
+      'advances': draft.advances,
+      'deductions': draft.deductions,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<String> workerQr(int worker, {bool rotate = false}) =>
