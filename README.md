@@ -16,7 +16,7 @@ Android va Windows uchun Flutter dasturining birinchi versiyasi.
 
 Ma’lumotlar qurilmada SQLite bazasiga saqlanadi. Ishchilar ro‘yxati 50 tadan sahifalanadi va ism boshidan qidiriladi. Interfeys tili har ishga tushganda o‘zbekchaga qaytadi.
 
-Yig‘ma tabel yonidagi yuklab olish belgisidan **Excel** yoki **CSV**ni tanlang. Hisobotga joriy filtrga mos barcha ishchilar kiradi. Android ulashish oynasini, Windows fayl saqlash oynasini ochadi.
+Yig‘ma tabel yonidagi yuklab olish belgisidan **Excel**, **CSV** yoki **PDF**ni tanlang. Hisobotga joriy filtrga mos barcha ishchilar kiradi. Android ulashish oynasini, Windows fayl saqlash oynasini ochadi.
 
 ## Android telefonga o‘rnatish
 
@@ -40,7 +40,7 @@ Windows’da Visual Studio C++ qurilmalar to‘plami bilan `flutter build window
 ## Keyingi versiyalar
 
 - Mesai, avans va ish haqini hisoblash.
-- PDF eksporti va oylik tabeldan boshqa hisobotlar.
+- Oylik tabeldan boshqa hisobotlar.
 - Administrator, direktor, puantor va buxgalter akkauntlari.
 - Supabase, onlayn ishlash, qurilmalararo sinxronizatsiya va ziddiyatlarni hal qilish.
 - Baza shifrlanishi, audit, zaxira nusxasi va tiklash.

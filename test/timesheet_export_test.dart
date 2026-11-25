@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,5 +45,32 @@ void main() {
     expect(rows[1][2]?.value, TextCellValue('+'));
     expect(rows[1][30]?.value, TextCellValue('R'));
     expect(rows[1].last?.value, IntCellValue(27));
+  });
+  test('PDF: Unicode shrift, kabisa oyi va ikki sahifali tabel', () async {
+    final names = List.generate(
+      23,
+      (index) =>
+          TimesheetRow(id: index + 1, name: 'O‘tkir Işık Иванов ${index + 1}')
+            ..marks[29] = AttendanceStatus.leave,
+    );
+    final bytes = await exportTimesheetPdf((
+      report: (
+        format: TimesheetFormat.pdf,
+        month: month,
+        workers: names,
+        workerLabel: 'Ishchi',
+        unmarkedLabel: 'Belgilanmagan',
+      ),
+      font: ByteData.sublistView(
+        await File('assets/fonts/DejaVuSans.ttf').readAsBytes(),
+      ),
+      logo: await File('assets/puantor_logo.png').readAsBytes(),
+      title: 'Oylik tabel',
+      signature: 'Imzo',
+    ));
+    final content = latin1.decode(bytes);
+    expect(content, startsWith('%PDF-'));
+    expect(RegExp(r'/Type\s*/Page\b').allMatches(content).length, 2);
+    expect(content, contains('/ToUnicode'));
   });
 }

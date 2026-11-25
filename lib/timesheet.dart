@@ -4,6 +4,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'attendance_status.dart';
@@ -92,13 +93,35 @@ class _TimesheetState extends State<Timesheet> {
         exportFilter,
       );
       if (!mounted) return;
-      final bytes = await compute(exportTimesheetBytes, (
+      final report = (
         format: format,
         month: exportMonth,
         workers: workers,
         workerLabel: workerLabel,
         unmarkedLabel: unmarkedLabel,
-      ));
+      );
+      final Uint8List bytes;
+      if (format == TimesheetFormat.pdf) {
+        final title = t(
+          'Oylik tabel',
+          'Aylık puantaj',
+          'Табель за месяц',
+          'Monthly timesheet',
+        );
+        final signature = t('Imzo', 'İmza', 'Подпись', 'Signature');
+        final font = await rootBundle.load('assets/fonts/DejaVuSans.ttf');
+        final logo = await rootBundle.load('assets/puantor_logo.png');
+        if (!mounted) return;
+        bytes = await compute(exportTimesheetPdf, (
+          report: report,
+          font: font,
+          logo: logo.buffer.asUint8List(logo.offsetInBytes, logo.lengthInBytes),
+          title: title,
+          signature: signature,
+        ));
+      } else {
+        bytes = await compute(exportTimesheetBytes, report);
+      }
       if (!mounted) return;
       final file = XFile.fromData(bytes, name: name, mimeType: format.mimeType);
       if (Platform.isWindows) {
@@ -199,6 +222,10 @@ class _TimesheetState extends State<Timesheet> {
               PopupMenuItem(
                 value: TimesheetFormat.xlsx,
                 child: Text('Excel (.xlsx)'),
+              ),
+              PopupMenuItem(
+                value: TimesheetFormat.pdf,
+                child: Text('PDF (.pdf)'),
               ),
               PopupMenuItem(
                 value: TimesheetFormat.csv,
