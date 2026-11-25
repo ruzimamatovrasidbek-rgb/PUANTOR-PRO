@@ -175,4 +175,23 @@ void main() {
     expect(summary.crews, 1);
     expect(summary.marks, {AttendanceStatus.halfDay: 1});
   });
+  test(
+    'QR token shaxsiy ma’lumot bermaydi va yangilanganda eskisi bekor bo‘ladi',
+    () async {
+      await store.saveWorker(
+        crew: crew,
+        name: 'Sinov ishchi',
+        phone: '',
+        position: '',
+      );
+      final first = await store.workerQr(1);
+      expect(first, matches(r'^puantor:[0-9a-f]{48}$'));
+      expect(await store.workerQr(1), first);
+      expect((await store.findWorkerQr(first))?['name'], 'Sinov ishchi');
+      final second = await store.workerQr(1, rotate: true);
+      expect(second, isNot(first));
+      expect(await store.findWorkerQr(first), isNull);
+      expect((await store.findWorkerQr(second))?['id'], 1);
+    },
+  );
 }

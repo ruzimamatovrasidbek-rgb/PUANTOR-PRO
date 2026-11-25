@@ -18,6 +18,8 @@ Ma’lumotlar qurilmada SQLite bazasiga saqlanadi. Ishchilar ro‘yxati 50 tadan
 
 Yig‘ma tabel yonidagi yuklab olish belgisidan **Excel**, **CSV** yoki **PDF**ni tanlang. Hisobotga joriy filtrga mos barcha ishchilar kiradi. Android ulashish oynasini, Windows fayl saqlash oynasini ochadi.
 
+Ishchi qatoridagi **QR** belgisi mahalliy identifikatorni ko‘rsatadi. Android’da yuqoridagi skaner orqali kodni o‘qib ishchi kartochkasini oching. Kodni yangilash eskisini bekor qiladi. QR faqat uni yaratgan qurilma bazasida ishlaydi.
+
 ## Android telefonga o‘rnatish
 
 GitHub’da **Actions → Flutter sinov va yig‘ish** bo‘limidan muvaffaqiyatli ishga tushirishni oching. **Artifacts → PUANTOR-PRO-Android** faylini yuklab oling, ZIP arxivini oching va ichidagi APK’ni ishga tushiring. Telefon so‘rasa, o‘rnatish uchun Chrome yoki fayl boshqaruvchisiga ruxsat bering. Sinov APK’si Android debug kaliti bilan imzolanadi. Alohida yig‘ishlarning kalitlari farq qilishi mumkin.

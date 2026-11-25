@@ -12,6 +12,7 @@ import 'cloud_account.dart';
 import 'dashboard.dart';
 import 'store.dart';
 import 'timesheet.dart';
+import 'worker_qr.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -268,6 +269,35 @@ class _HomeState extends State<Home> {
     refresh();
   }
 
+  Future<void> scanWorkerQr() async {
+    final token = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => WorkerQrScanner(tr: t)));
+    if (!mounted || token == null) return;
+    try {
+      final row = await store.findWorkerQr(token);
+      if (!mounted) return;
+      if (row == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              t(
+                'Bu QR kod ushbu qurilmada topilmadi.',
+                'Bu QR kodu bu cihazda bulunamadı.',
+                'Этот QR-код не найден на устройстве.',
+                'This QR code was not found on this device.',
+              ),
+            ),
+          ),
+        );
+      } else {
+        await worker(row);
+      }
+    } catch (_) {
+      error();
+    }
+  }
+
   Future<void> monthly(RowData row) => showDialog<void>(
     context: context,
     builder: (_) =>
@@ -282,6 +312,17 @@ class _HomeState extends State<Home> {
       appBar: AppBar(
         title: const Text('PUANTOR PRO'),
         actions: [
+          if (Platform.isAndroid)
+            IconButton(
+              tooltip: t(
+                'Ishchi QR kodini skanerlash',
+                'Çalışan QR kodunu tara',
+                'Сканировать QR-код сотрудника',
+                'Scan worker QR code',
+              ),
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: scanWorkerQr,
+            ),
           if (widget.cloud case final client?)
             IconButton(
               tooltip: t(
@@ -566,6 +607,23 @@ class _HomeState extends State<Home> {
                                           'Другой статус',
                                           'Other status',
                                         ),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: t(
+                                'Ishchi QR kodi',
+                                'Çalışan QR kodu',
+                                'QR-код сотрудника',
+                                'Worker QR code',
+                              ),
+                              icon: const Icon(Icons.qr_code),
+                              onPressed: () => showDialog<void>(
+                                context: context,
+                                builder: (_) => WorkerQrDialog(
+                                  store: store,
+                                  worker: row,
+                                  tr: t,
                                 ),
                               ),
                             ),

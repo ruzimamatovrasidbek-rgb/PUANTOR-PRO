@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:path/path.dart' as path;
 import 'package:sqflite_common/sqlite_api.dart';
 
@@ -34,6 +36,13 @@ class Store {
   final Database db;
   static const pageSize = 50;
 
+  static const _qrSchema = """
+    CREATE TABLE worker_qr (
+      worker_id INTEGER PRIMARY KEY REFERENCES workers(id),
+      token TEXT NOT NULL UNIQUE
+    )
+    """;
+
   static const _attendanceDayIndex =
       'CREATE INDEX attendance_day_status ON attendance(day, status)';
 
@@ -55,7 +64,7 @@ class Store {
       await factory.openDatabase(
         databasePath,
         options: OpenDatabaseOptions(
-          version: 3,
+          version: 4,
           onUpgrade: (db, oldVersion, _) async {
             if (oldVersion == 1) {
               await db.execute(_attendanceSchema('attendance_v2'));
@@ -69,7 +78,8 @@ class Store {
                 'ALTER TABLE attendance_v2 RENAME TO attendance',
               );
             }
-            await db.execute(_attendanceDayIndex);
+            if (oldVersion < 3) await db.execute(_attendanceDayIndex);
+            await db.execute(_qrSchema);
           },
           onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
           onCreate: (db, _) async {
@@ -90,6 +100,7 @@ class Store {
             batch.execute('CREATE INDEX workers_crew ON workers(crew_id)');
             batch.execute(_attendanceSchema('attendance'));
             batch.execute(_attendanceDayIndex);
+            batch.execute(_qrSchema);
             await batch.commit(noResult: true);
           },
         ),
@@ -168,6 +179,48 @@ class Store {
     } else {
       await db.update('workers', values, where: 'id = ?', whereArgs: [id]);
     }
+  }
+
+  Future<String> workerQr(int worker, {bool rotate = false}) =>
+      db.transaction((txn) async {
+        final existing = await txn.query(
+          'worker_qr',
+          columns: ['token'],
+          where: 'worker_id = ?',
+          whereArgs: [worker],
+        );
+        if (!rotate && existing.isNotEmpty) {
+          return existing.single['token'] as String;
+        }
+
+        final random = Random.secure();
+        final identifier = List.generate(
+          24,
+          (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+        ).join();
+        final token = 'puantor:$identifier';
+        if (existing.isEmpty) {
+          await txn.insert('worker_qr', {'worker_id': worker, 'token': token});
+        } else {
+          await txn.update(
+            'worker_qr',
+            {'token': token},
+            where: 'worker_id = ?',
+            whereArgs: [worker],
+          );
+        }
+        return token;
+      });
+
+  Future<RowData?> findWorkerQr(String token) async {
+    final matches = await db.rawQuery(
+      """
+      SELECT w.* FROM worker_qr q JOIN workers w ON w.id = q.worker_id
+      WHERE q.token = ?
+    """,
+      [token],
+    );
+    return matches.singleOrNull;
   }
 
   Future<List<RowData>> workers(String search, int page, DateTime date) {
