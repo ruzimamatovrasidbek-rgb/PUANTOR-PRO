@@ -21,7 +21,9 @@ enum Unit {
 typedef TimesheetFilter = ({int? company, int? site, int? crew});
 
 class TimesheetRow {
-  TimesheetRow({required this.name});
+  TimesheetRow({required this.id, required this.name});
+
+  final int id;
 
   final String name;
   final marks = <int, AttendanceStatus>{};
@@ -191,7 +193,18 @@ class Store {
     DateTime month,
     int page,
     TimesheetFilter filter,
-  ) async {
+  ) => _queryTimesheet(month, filter, page: page);
+
+  Future<List<TimesheetRow>> exportTimesheet(
+    DateTime month,
+    TimesheetFilter filter,
+  ) => _queryTimesheet(month, filter);
+
+  Future<List<TimesheetRow>> _queryTimesheet(
+    DateTime month,
+    TimesheetFilter filter, {
+    int? page,
+  }) async {
     final filters = [
       if (filter.company != null) 's.company_id = ?',
       if (filter.site != null) 'c.site_id = ?',
@@ -205,7 +218,7 @@ class Store {
         JOIN sites s ON s.id = c.site_id
         ${filters.isEmpty ? '' : 'WHERE ${filters.join(' AND ')}'}
         ORDER BY w.name COLLATE NOCASE, w.id
-        LIMIT ? OFFSET ?
+        ${page == null ? '' : 'LIMIT ? OFFSET ?'}
       )
       SELECT r.id, r.name, a.day, a.status
       FROM roster r LEFT JOIN attendance a
@@ -216,8 +229,7 @@ class Store {
         if (filter.company case final company?) company,
         if (filter.site case final site?) site,
         if (filter.crew case final crew?) crew,
-        pageSize + 1,
-        page * pageSize,
+        if (page != null) ...[pageSize + 1, page * pageSize],
         dayKey(DateTime(month.year, month.month)),
         dayKey(DateTime(month.year, month.month + 1)),
       ],
@@ -226,7 +238,7 @@ class Store {
     for (final row in rows) {
       final worker = roster.putIfAbsent(
         row['id'] as int,
-        () => TimesheetRow(name: row['name'] as String),
+        () => TimesheetRow(id: row['id'] as int, name: row['name'] as String),
       );
       if (row['day'] case final String day) {
         worker.marks[int.parse(day.substring(8))] = AttendanceStatus.read(

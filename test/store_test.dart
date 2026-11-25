@@ -92,6 +92,13 @@ void main() {
         crew: null,
       ));
       expect(report.single.name, 'Ishchi 10000');
+      final exported = await store.exportTimesheet(day, (
+        company: null,
+        site: null,
+        crew: null,
+      ));
+      expect(exported.length, 10001);
+      expect(exported.last.name, 'Ishchi 10000');
     },
   );
 

@@ -1,9 +1,14 @@
+import 'dart:io';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'attendance_status.dart';
 import 'store.dart';
+import 'timesheet_export.dart';
 
 typedef TimesheetTranslation =
     String Function(String uz, String tr, String ru, String en);
@@ -32,6 +37,7 @@ class _TimesheetState extends State<Timesheet> {
   );
   TimesheetFilter filter = (company: null, site: null, crew: null);
   int page = 0;
+  bool exporting = false;
   late Future<List<TimesheetRow>> rows = widget.store.timesheet(
     month,
     page,
@@ -65,6 +71,67 @@ class _TimesheetState extends State<Timesheet> {
     if (!mounted || selected == null) return;
     filter = selected;
     load(0);
+  }
+
+  Future<void> export(TimesheetFormat format) async {
+    final exportMonth = month;
+    final exportFilter = filter;
+    final name =
+        'PUANTOR-PRO-${dayKey(exportMonth).substring(0, 7)}.${format.extension}';
+    final workerLabel = t('Ishchi', 'Çalışan', 'Сотрудник', 'Worker');
+    final unmarkedLabel = t(
+      'Belgilanmagan',
+      'İşaretlenmedi',
+      'Без отметки',
+      'Unmarked',
+    );
+    setState(() => exporting = true);
+    try {
+      final workers = await widget.store.exportTimesheet(
+        exportMonth,
+        exportFilter,
+      );
+      if (!mounted) return;
+      final bytes = await compute(exportTimesheetBytes, (
+        format: format,
+        month: exportMonth,
+        workers: workers,
+        workerLabel: workerLabel,
+        unmarkedLabel: unmarkedLabel,
+      ));
+      if (!mounted) return;
+      final file = XFile.fromData(bytes, name: name, mimeType: format.mimeType);
+      if (Platform.isWindows) {
+        final destination = await getSaveLocation(
+          suggestedName: name,
+          acceptedTypeGroups: [
+            XTypeGroup(label: format.extension, extensions: [format.extension]),
+          ],
+        );
+        if (destination != null) await file.saveTo(destination.path);
+      } else {
+        await SharePlus.instance.share(
+          ShareParams(files: [file], fileNameOverrides: [name]),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              t(
+                'Hisobotni chiqarib bo‘lmadi',
+                'Rapor dışa aktarılamadı',
+                'Не удалось экспортировать отчёт',
+                'Could not export the report',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
   }
 
   @override
@@ -112,6 +179,32 @@ class _TimesheetState extends State<Timesheet> {
               filter.company == null ? Icons.filter_list : Icons.filter_alt,
             ),
             label: Text(t('Filtrlar', 'Filtreler', 'Фильтры', 'Filters')),
+          ),
+          PopupMenuButton<TimesheetFormat>(
+            enabled: !exporting,
+            onSelected: export,
+            tooltip: t(
+              'Hisobotni chiqarish',
+              'Raporu dışa aktar',
+              'Экспорт отчёта',
+              'Export report',
+            ),
+            icon: exporting
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: TimesheetFormat.xlsx,
+                child: Text('Excel (.xlsx)'),
+              ),
+              PopupMenuItem(
+                value: TimesheetFormat.csv,
+                child: Text('CSV (.csv)'),
+              ),
+            ],
           ),
         ],
       ),
